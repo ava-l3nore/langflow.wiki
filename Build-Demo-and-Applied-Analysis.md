@@ -110,7 +110,7 @@ Doing design on Langflow means deciding how the system meets user expectations, 
 
 ## Domain Model
 
-Diagram source committed at /docs/csci360/domain-model.mmd.
+Diagram source committed at https://github.com/ava33333/langflow/blob/main/docs/domain-model.mmd
 
 ```mermaid
 classDiagram
