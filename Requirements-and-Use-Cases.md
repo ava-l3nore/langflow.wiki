@@ -1,14 +1,3 @@
-# Requirements and Use Cases
-
-**Course:** CSCI 360: Software Architecture, Security, and Testing — Fall 2026
-**Assignment:** Requirements and Use Cases (A1b)
-**Student:** Ava McDonald
-**Project:** Langflow
-
-> Diagram source: [`use-case-diagram.drawio`](./use-case-diagram.drawio) in this same `/docs` folder. Open it in draw.io / diagrams.net and export a PNG for the wiki page.
-
----
-
 ## Part 1: Requirements (FURPS+)
 
 ### Functional
