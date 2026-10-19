@@ -274,19 +274,3 @@ flow = await _read_flow_or_public(session, flow_id, current_user.id)
 ## Part 5: GoF and GRASP
 
 GRASP principles help decide which class should be responsible for something, while GoF patterns are named, reusable designs for carrying that decision out. GRASP usually points out the problem and GoF gives a known way to fix it. In Langflow, applying Protected Variations to `StorageServiceFactory` raised the question "how do we stop `create()` from changing every time a storage backend is added?" The answer was a GoF pattern: finishing the Factory Method with a registry, so `create()` looks the backend up instead of hard-coding it. The same link shows up in Template Method: Polymorphism says each LLM provider should be responsible for building its own model, and Template Method is the named structure (`text_response()` calling `build_model()`) that makes that work across every provider.
-
-## Part 6: Presentation Notes (for me, 2 minutes)
-
-- Pattern to show: Template Method (`LCModelComponent.text_response()` calls each provider's `build_model()`)
-- Commit diff to open: `A8: Apply Factory Method registry to StorageServiceFactory`
-- One sentence on what is easier now: Before, adding a new storage backend meant editing the factory's if-chain. Now you register it in a dictionary and the factory itself never changes.
-
-## AI Use Log
-
-<!-- Draft: edit to match your usual format. -->
-
-| Tool | What I used it for | What I did myself |
-|---|---|---|
-| Claude Code (Claude Opus 5.5) | Found the three GoF patterns and their file locations; explained Template Method, Factory Method and Adapter; created the page skeleton and code snippets; wrote the 1b, 1c, Part 2, Part 4 and Part 5 text and the diagram arrows; wrote both code changes and updated the voice-mode tests; ran the tests | Chose the patterns after the explanations; explained Template Method and the storage registry in my own words (used in 1a and Part 3); made and pushed the commits; reviewed and edited the page |
-
-**Verification:** I read each code change and the diff before committing, and the related unit tests passed before pushing.
