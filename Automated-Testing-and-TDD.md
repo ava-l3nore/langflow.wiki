@@ -1,6 +1,6 @@
 ## Part 1: Coverage
 
-### What we know
+### What is known
 - Tool: **coverage.py through pytest-cov**. Already installed (`pyproject.toml:61`) and configured (`pyproject.toml:354`).
 - The config measures **line coverage only** (no `branch = true`). We add `--cov-branch` to get **line + branch** coverage.
 - **Don't use `make coverage`.** It runs the tests and then runs `coverage erase` (`Makefile:145-147`), deleting its own data.
@@ -437,7 +437,14 @@ cd ~/langflow && uv run pytest src/backend/tests/unit/api/v1/test_flows_helpers.
 ```bash
 git add -f docs/coverage/after.txt && uv run git commit -m "A7: After coverage report" && git push
 ```
-(**Why `-f`:** the repo's `.gitignore` line 38 is `coverage`, which ignores `docs/coverage/`. Without `-f`, `git add` silently adds nothing. The `-html` folders are big, so commit only the `.txt` files unless the professor wants the HTML.)
+Same command and scope as the baseline, plus my 4 new test files.
+
+| Scope | Before | After |
+|---|---|---|
+| `TOTAL` (whole package) | 25% | __% |
+| `api/v1/flows_helpers.py` | 68% | __% |
+
+The TOTAL barely moves because 4 small test files are tiny next to 72,000 statements. The `flows_helpers.py` number is the one that matters. `_sanitize_flow_filename` went from **never running** to fully run *and* checked: every line now has an assertion on its output, not just a caller that happened to run it.
 
 ---
 
@@ -454,4 +461,44 @@ git add -f docs/coverage/after.txt && uv run git commit -m "A7: After coverage r
 | The suite's size (21,727 tests) and memory use make a full local run impractical in WSL | Part 1 | (not GRASP: a cost of the above) | Split the suite into fast unit tests and slow integration tests |
 | Easy case for contrast: `_sanitize_flow_filename` is a **pure function** | 1007 | — | Nothing to change. That's why it took 2 minutes to test |
 
-**Worth reporting upstream?** **Yes.** It's silent data loss in a user-facing feature (export/backup), it exists in two places, it's easy to reproduce (two flows named `a/b` and `a_b`), and the fix is small. I searched Langflow's GitHub issues (open and closed) and found no report of this bug. The closest are #2834 (multi-flow export failed outright) and #8482 (project download failed on Cyrillic names).
+**Worth reporting upstream?** **Yes.** It's silent data loss in a user-facing feature (export/backup), it exists in two places, it's easy to reproduce (two flows named `a/b` and `a_b`), and the fix is small. I searched Langflow's GitHub issues (open and closed) and found no report of this bug. The closest are #2834 (multi-flow export failed outright) and #8482 (project download failed on Cyrillic names). 
+
+I fixed only `flows_helpers.py`. The same loop in `projects_files.py:94-99` (project download) has the same bug and is still there on purpose: Green is the smallest change that makes the failing test pass, and no test covers the project download path yet. Any upstream report should mention both places.
+
+
+## Part 5: Reflection
+
+### 1. What did testing tell you about how the system is built?
+
+The security-critical code is well tested. Every central function I checked first (`authenticate_user`, `ensure_flow_permission`, `_resolve_flow_domain`, `_get_safe_flow_path`) already had tests, some in 26 files. The gaps are one layer down, in the helpers of `flows_helpers.py`, where one function mixes database queries, permission checks and file formats. How hard something was to test matched how it was built. The pure function (`_sanitize_flow_filename`) took minutes. The ones that touch the database needed a real in-memory database. `_read_flow_or_public` only worked because a hidden global service quietly fell back to a default the test never chose. The size of the suite told me something too: 21,727 tests are built to run in CI, and running them locally in parallel crashed or hung three times.
+
+### 2. What defect did you find, and how?
+
+Exporting several flows as a ZIP can silently lose flows. Flow names are only kept unique *before* they are turned into file names. `_sanitize_flow_filename` turns `/` into `_`, so the flows `Q1/Q2` and `Q1_Q2` both become `Q1_Q2.json`. Python's `zipfile` writes both entries with only a warning, and when the user unzips, one overwrites the other. I found it while characterizing the sanitizer: I wrote a test showing that two different names come out the same, and then asked who calls this and assumes the result is unique. The Red test failed with `ZIP entries collide: ['Q1_Q2.json', 'Q1_Q2.json']`. The Green fix tracks the names already used and adds the flow's id when one repeats.
+
+### 3. Where did the AI help, and where did it mislead you?
+
+- **Helped:** it read the crashed run logs and saw the pattern (tests hanging until the timeout, then the timeout killing their worker), which is why I switched to a single process. It also pointed out that the sanitizer is many-to-one, which led to the defect.
+- **Misled:** it first suggested `code_hash_matches_any_template` and `authenticate_user` as untested targets **without checking**, and both already had tests. It also said `_sanitize_flow_filename` was "covered" when it never ran in my baseline scope. In the full suite it only ran through callers that never checked what it returned.
+- **What I took from it:** check everything it claims against the code or the coverage report. "Covered" and "tested" are different things.
+
+### 4. Which component would you least want to change without tests, and why?
+
+`_read_flow_or_public`. It decides whether you can run a flow: every build and voice session goes through it. Before A7, nothing tested it directly, including the odd cases, like a PUBLIC flow with no owner (which anyone can read) or a PRIVATE flow with no owner (which nobody can). If a change accidentally made a private flow readable, nothing would have caught it. My 6 characterization tests now pin down all of those cases.
+
+---
+
+## Testing Evolution
+
+> ⚠️ Not defined in the handout — confirm with the professor. Drafted as "how my testing approach changed during A7."
+
+| Stage | What I did | What I learned |
+|---|---|---|
+| 1. Run everything | Full suite, 16 parallel workers | It crashed WSL. The suite is built for CI, not a laptop. |
+| 2. Smaller, still parallel | 8,843 → 949 tests, 4 workers | Hanging tests hit the timeout, which killed their workers. Everything that did run passed, so the runner was the problem, not the code. |
+| 3. Small and single-process | 383 tests, ~2 min | That gave me a real baseline (25% overall, 68% for `flows_helpers.py`). |
+| 4. Look for gaps | Checked candidates for existing tests | The central code was already tested; the helpers weren't. |
+| 5. Characterize | 23 tests describing current behavior | Writing down what the code *does* (not what it should do) surfaced the collision. |
+| 6. Red / Green / Refactor | 1 failing test → 3-line fix → cleanup | The tests made the fix and the cleanup safe. |
+
+The biggest change was going from "how much code ran" to "what did a test actually check." Coverage told me where to look; characterization tests told me what the code really does.
