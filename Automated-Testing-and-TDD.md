@@ -41,11 +41,6 @@ Line % = (Stmts − Miss) / Stmts. E.g. `flows_helpers`: (366 − 97) / 366 = 73
 
 So none of the three targets is well covered, and `_sanitize_flow_filename` never runs at all in this scope.
 
-### How to read the number
-- **Line vs branch:** line coverage asks "did this line run?" Branch coverage asks "did each side of every `if` run?" `flows_helpers` drops from 73.5% (lines) to 68% (lines + branches) because 38 `if`s only ever went one way.
-- **Why the TOTAL is low (25%):** 383 tests ran against the whole 72k-statement package. Most of the package (components, graph engine, etc.) was never in scope. The TOTAL measures our scope choice, not how well Langflow is tested. The per-file number for `flows_helpers.py` is the one that matters.
-- **Why the scope is small:** attempts 1-3 above. The parallel runner hung or crashed every time, and the single-process slice finished in 2 minutes.
-- **Do I believe it?** Partly. 68% says those lines *ran*, not that any test *checked* their result. A function can be "covered" just because something that calls it ran, with no assertion on what it returned. In the full suite, the ZIP download tests (e.g. `test_export_secret_sanitization.py::test_flows_download_zip_keeps_global_variable_bindings`) do run `_sanitize_flow_filename`, but none of them asserts what it returns, and the duplicate-name bug in Part 3 was sitting there anyway.
 
 ---
 
