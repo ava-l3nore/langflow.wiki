@@ -399,6 +399,7 @@ cd ~/langflow && uv run pytest src/backend/tests/unit/api/v1/test_flows_download
 ```bash
 git add src/backend/base/langflow/api/v1/flows_helpers.py && git add -f docs/coverage/green-output.txt && uv run git commit -m "A7-Green: Fix duplicate filenames in multi-flow ZIP export"
 ```
+I couldn't run the full suite locally (see Part 1), so I ran the 42 tests that cover this code, all passing, and the after-coverage run passed 407/407. CI on GitHub runs the full suite.
 
 ### Step 5: Refactor (no behavior change)
 `_sanitize_flow_filename` does `import re as _re` **inside the function** (line 1015), but `re` is already imported at the top of the file (line 10). It also recompiles its regex on every call. Clean-up:
