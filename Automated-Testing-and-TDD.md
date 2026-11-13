@@ -302,7 +302,7 @@ def test_sanitize_flow_filename_when_different_names_collide_returns_same_filena
     assert _sanitize_flow_filename("Q1/Q2") == _sanitize_flow_filename("Q1_Q2") == "Q1_Q2"
 ```
 
-### Step 2 status ✅ files created, all passing (11/13)
+### Step 2 status ✅ files created, all passing
 - **One change from the drafts:** ruff (the pre-commit linter) rejects camelCase test names (rule `N802`), so names are now all snake_case: `test_<function>_when_<situation>_<result>`, e.g. `test_deduplicate_flow_name_when_copies_have_gaps_uses_highest_plus_one`. The drafts above are updated to match.
 - `ruff check` and `ruff format --check` both pass, so the commit hook shouldn't block you.
 - **No characterization test needed its expected value changed.** Every guess about current behavior was right, including the surprising ones (`None` → `"None"`, gaps → `(4)`, not `(2)`).
@@ -442,10 +442,16 @@ Same command and scope as the baseline, plus my 4 new test files.
 
 | Scope | Before | After |
 |---|---|---|
-| `TOTAL` (whole package) | 25% | __% |
-| `api/v1/flows_helpers.py` | 68% | __% |
+| `TOTAL` (whole package) | 25% | 25% |
+| `api/v1/flows_helpers.py` | 68% | 75% |
 
 The TOTAL barely moves because 4 small test files are tiny next to 72,000 statements. The `flows_helpers.py` number is the one that matters. `_sanitize_flow_filename` went from **never running** to fully run *and* checked: every line now has an assertion on its output, not just a caller that happened to run it.
+
+Links:
+   - Tests: https://github.com/ava-l3nore/langflow/commit/84c5ee692c
+   - Red: https://github.com/ava-l3nore/langflow/commit/1da42600b1
+   - Green: https://github.com/ava-l3nore/langflow/commit/f53335fc20
+   - Refactor: https://github.com/ava-l3nore/langflow/commit/5c81879595
 
 ---
 
@@ -456,7 +462,7 @@ The TOTAL barely moves because 4 small test files are tiny next to 72,000 statem
 | Reading one flow calls a **global service locator** `get_authorization_service()` | `authorization/fetch.py:39`, via `_read_flow` | **Low Coupling / Protected Variations**: a hidden dependency the signature doesn't show | Pass the authorization service in as a parameter (dependency injection) |
 | Flow helpers **need a real database**: SQL is built inside the helper | `_read_flow_or_public`, `_deduplicate_flow_name` | **High Cohesion / Pure Fabrication**: query logic mixed with policy | A `FlowRepository` interface; tests use an in-memory fake |
 | ZIP building, secret-stripping, and naming are all inside one function | `_build_flows_download_response` (1035-1082) | **High Cohesion**: one function, many jobs; the bug hid inside it | Extract "pick unique ZIP entry names" into its own small function (also lets `projects_files.py` reuse it) |
-| The **same ZIP loop is copy-pasted** in two files, and both have the bug | `flows_helpers.py:1066`, `projects_files.py:95` | **Don't Repeat Yourself / Information Expert** | One shared `write_flows_zip()` helper |
+| The **same ZIP loop is copy-pasted** in two files, and both have the bug | `flows_helpers.py:1066`, `projects_files.py:95` | **Information Expert** | One shared `write_flows_zip()` helper |
 | Tests that **hang on clocks/network** time out and kill workers | `test_connections_rate_limit.py`, `test_data_subjects_api.py` | **Protected Variations** (time and network not abstracted) | Injectable clock; fake network client |
 | `services/` imports from `api/` (upward), and `lfx` imports `langflow` | my A-Logical Architecture wiki §4 | **Low Coupling / layering** | Move shared helpers down a layer |
 | The suite's size (21,727 tests) and memory use make a full local run impractical in WSL | Part 1 | (not GRASP: a cost of the above) | Split the suite into fast unit tests and slow integration tests |
