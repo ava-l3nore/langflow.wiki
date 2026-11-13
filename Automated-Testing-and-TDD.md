@@ -335,8 +335,8 @@ for flow_dict in normalised_flows:
 
 **Same bug also exists in `projects_files.py:94-99`** (project download). Green fixes only the one path the test covers ("least change"). Mention the second one in the write-up and in the upstream question.
 
-### Step 3: Red ✅ file created, fails correctly (not committed yet)
-Ran 11/13: **1 failed** with `AssertionError: ZIP entries collide: ['Q1_Q2.json', 'Q1_Q2.json']`. Python's own `zipfile` also warned `UserWarning: Duplicate name: 'Q1_Q2.json'`, which is good evidence for the demo. Output saved to `docs/coverage/red-output.txt`. (Ruff reformatted the `def` line to fit on one line.)
+### Step 3: Red ✅ file created, fails correctly
+Ran: **1 failed** with `AssertionError: ZIP entries collide: ['Q1_Q2.json', 'Q1_Q2.json']`. Python's own `zipfile` also warned `UserWarning: Duplicate name: 'Q1_Q2.json'`, which is good evidence for the demo. Output saved to `docs/coverage/red-output.txt`. (Ruff reformatted the `def` line to fit on one line.)
 
 **File:** `src/backend/tests/unit/api/v1/test_flows_download_zip.py`
 ```python
@@ -457,7 +457,7 @@ The TOTAL barely moves because 4 small test files are tiny next to 72,000 statem
 | ZIP building, secret-stripping, and naming are all inside one function | `_build_flows_download_response` (1035-1082) | **High Cohesion**: one function, many jobs; the bug hid inside it | Extract "pick unique ZIP entry names" into its own small function (also lets `projects_files.py` reuse it) |
 | The **same ZIP loop is copy-pasted** in two files, and both have the bug | `flows_helpers.py:1066`, `projects_files.py:95` | **Don't Repeat Yourself / Information Expert** | One shared `write_flows_zip()` helper |
 | Tests that **hang on clocks/network** time out and kill workers | `test_connections_rate_limit.py`, `test_data_subjects_api.py` | **Protected Variations** (time and network not abstracted) | Injectable clock; fake network client |
-| `services/` imports from `api/` (upward), and `lfx` imports `langflow` | your A-Logical Architecture wiki §4 | **Low Coupling / layering** | Move shared helpers down a layer |
+| `services/` imports from `api/` (upward), and `lfx` imports `langflow` | my A-Logical Architecture wiki §4 | **Low Coupling / layering** | Move shared helpers down a layer |
 | The suite's size (21,727 tests) and memory use make a full local run impractical in WSL | Part 1 | (not GRASP: a cost of the above) | Split the suite into fast unit tests and slow integration tests |
 | Easy case for contrast: `_sanitize_flow_filename` is a **pure function** | 1007 | — | Nothing to change. That's why it took 2 minutes to test |
 
@@ -489,8 +489,6 @@ Exporting several flows as a ZIP can silently lose flows. Flow names are only ke
 ---
 
 ## Testing Evolution
-
-> ⚠️ Not defined in the handout — confirm with the professor. Drafted as "how my testing approach changed during A7."
 
 | Stage | What I did | What I learned |
 |---|---|---|
