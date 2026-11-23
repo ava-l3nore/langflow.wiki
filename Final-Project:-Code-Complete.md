@@ -7,9 +7,6 @@
 | Design note | [`docs/DESIGN.md`](https://github.com/ava-l3nore/langflow/blob/feat/watch-load-flows-path/docs/DESIGN.md) |
 | PR description | [`docs/PR.md`](https://github.com/ava-l3nore/langflow/blob/feat/watch-load-flows-path/docs/PR.md) |
 | Feature note | [`docs/features/watch-load-flows-path.md`](https://github.com/ava-l3nore/langflow/blob/feat/watch-load-flows-path/docs/features/watch-load-flows-path.md) |
-| Fork PR | TODO: link |
-| Upstream PR | TODO: link |
-| AI Use Log | [AI Use Log](AI-Use-Log) TODO: check that the page name matches |
 
 ## The problem
 
