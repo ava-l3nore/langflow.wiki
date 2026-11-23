@@ -1,4 +1,3 @@
-# Final Project: Code Complete
 
 **Feature:** Hot reload of flows from `LANGFLOW_LOAD_FLOWS_PATH`, issue [langflow-ai/langflow#11918](https://github.com/langflow-ai/langflow/issues/11918)
 
